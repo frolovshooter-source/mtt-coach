@@ -20,14 +20,15 @@ jobs:
         run: |
           python - <<'EOF'
           import datetime
+          import html
           import json
+          import re
           import urllib.request
           import xml.etree.ElementTree as ET
 
           FEEDS = [
               "https://jonathanlittlepoker.com/feed",
               "https://upswingpoker.com/feed",
-              "https://www.cardplayer.com/poker-news.rss",
               "https://www.pokernews.com/rss.php",
           ]
 
@@ -35,6 +36,14 @@ jobs:
               "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
               "items": [],
           }
+
+          def clean_text(raw):
+              if not raw:
+                  return ""
+              text = re.sub(r"<[^>]+>", " ", raw)
+              text = html.unescape(text)
+              text = re.sub(r"\s+", " ", text).strip()
+              return text[:400]
 
           def text_of(elem, names):
               for name in names:
@@ -57,19 +66,21 @@ jobs:
                       entries = root.findall(".//{http://www.w3.org/2005/Atom}entry")
 
                   for item in entries[:5]:
-                      title = text_of(item, ["title", "{http://www.w3.org/2005/Atom}title"])
+                      title = clean_text(text_of(item, ["title", "{http://www.w3.org/2005/Atom}title"]))
                       link = text_of(item, ["link", "{http://www.w3.org/2005/Atom}link"])
                       if not link:
                           link_el = item.find("{http://www.w3.org/2005/Atom}link")
                           if link_el is not None:
                               link = (link_el.attrib.get("href") or "").strip()
-                      desc = text_of(
-                          item,
-                          [
-                              "description",
-                              "{http://www.w3.org/2005/Atom}summary",
-                              "{http://www.w3.org/2005/Atom}content",
-                          ],
+                      desc = clean_text(
+                          text_of(
+                              item,
+                              [
+                                  "description",
+                                  "{http://www.w3.org/2005/Atom}summary",
+                                  "{http://www.w3.org/2005/Atom}content",
+                              ],
+                          )
                       )
 
                       if title:
@@ -78,7 +89,7 @@ jobs:
                               "source": "rss",
                               "title": title,
                               "url": link,
-                              "summary": desc[:400],
+                              "summary": desc,
                               "pos": "BTN",
                               "spot": "open",
                               "mode": "ChipEV",
