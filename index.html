@@ -284,7 +284,7 @@
     const STORAGE_KEY = 'mtt_coach_v2_state';
     let remoteCandidates = { updated_at: null, items: [] };
     let candidatesError = '';
-    let candFilter = 'mtt'; // 'mtt' | 'all' | 'rejected'
+    let candFilter = 'mtt';
 
     function handLabel(r, c) {
       if (r === c) return RANKS[r] + RANKS[c];
@@ -292,13 +292,14 @@
     }
 
     function handIndex(label) {
-      const clean = label.trim().toUpperCase();
+      if (!label) return -1;
+      const clean = String(label).trim().toUpperCase();
       for (let r = 0; r < 13; r++) {
         for (let c = 0; c < 13; c++) {
           if (handLabel(r, c) === clean) return r * 13 + c;
         }
       }
-      return 0;
+      return -1;
     }
 
     function buildPresetGrid(stack, phase, spot) {
@@ -415,7 +416,7 @@
         updEl.textContent = remoteCandidates.updated_at
           ? remoteCandidates.updated_at.slice(0, 16).replace('T', ' ')
           : 'обновлено';
-        statusEl.textContent = 'Показан перевод на русский и черновая выжимка «что добавить».';
+        statusEl.textContent = 'Сверка с текущей матрицей по руке и споту.';
       } catch (err) {
         candidatesError = String(err);
         updEl.textContent = 'ошибка';
@@ -448,6 +449,15 @@
       state.candidateDecisions[item.id] = decision;
       const label = item.title_ru || item.title;
       if (decision === 'accepted') {
+        const idx = handIndex(item.hand);
+        const stack = item.stack || state.stack;
+        const phase = item.phase || state.phase;
+        const spot = item.spot || state.spot;
+        const key = `${stack}|${phase}|${spot}`;
+        if (idx >= 0 && item.proposed && ACTION_LABELS[item.proposed]) {
+          if (!state.matrices[key]) state.matrices[key] = buildPresetGrid(stack, phase, spot);
+          state.matrices[key][idx] = item.proposed;
+        }
         state.acceptedCandidates.unshift({
           id: item.id,
           title: label,
@@ -457,14 +467,29 @@
           accepted_at: new Date().toISOString()
         });
         state.logs.unshift(`[Принят кандидат] ${label}`);
-        showToast('Кандидат принят в базу');
+        showToast('Кандидат принят');
       } else {
         state.logs.unshift(`[Отклонён кандидат] ${label}`);
         showToast('Кандидат отклонён');
       }
       saveState();
       renderCandidates();
+      renderMatrix();
       renderLog();
+    }
+
+    function getMatrixActionForCandidate(item) {
+      const idx = handIndex(item.hand);
+      if (idx < 0) return null;
+      const stack = item.stack || state.stack;
+      const phase = item.phase || state.phase;
+      const spot = item.spot || state.spot;
+      const key = `${stack}|${phase}|${spot}`;
+      const exc = state.exceptions[`${key}|${idx}`];
+      if (exc) return ACTION_LABELS[exc] || exc;
+      const grid = state.matrices[key];
+      const act = grid ? grid[idx] : 'fold';
+      return ACTION_LABELS[act] || 'Фолд';
     }
 
     function renderCandidates() {
@@ -492,21 +517,35 @@
 
       listEl.innerHTML = items.map(item => {
         const tag = item.tag || 'mtt';
-        const tagLabel = tag === 'cash' ? 'кэш' : tag === 'news' ? 'новость' : tag === 'error' ? 'ошибка' : 'МТТ';
+        const tagLabel = tag === 'cash' ? 'кэш' : tag === 'news' ? 'новость' : tag === 'noise' ? 'шум' : tag === 'error' ? 'ошибка' : 'МТТ';
         const badgeClass = tag === 'mtt' ? 'badge-mtt' : tag === 'error' ? 'badge-err' : 'badge-info';
         const safeUrl = /^https?:\/\//i.test(item.url || '') ? item.url : '#';
-        const title = item.title_ru || item.title || 'Без заголовка';
+        const hasTitleRu = Boolean(item.title_ru);
+        const title = hasTitleRu ? item.title_ru : (item.title || 'Без заголовка');
         const summary = item.summary_ru || item.summary || '';
         const rule = item.rule_ru || 'Конкретного правила для матрицы нет.';
+
+        const curAct = getMatrixActionForCandidate(item);
+        const propAct = item.proposed ? (ACTION_LABELS[item.proposed] || item.proposed) : 'Ручной выбор';
+        const diffHtml = item.hand
+          ? `
+            <div class="diff">
+              <div class="diff-box diff-old">В матрице (${escapeHtml(item.hand)}): <strong>${escapeHtml(curAct || '—')}</strong></div>
+              <div style="color:var(--muted);">→</div>
+              <div class="diff-box diff-new">Предложение: <strong>${escapeHtml(propAct)}</strong></div>
+            </div>
+          `
+          : '';
 
         return `
           <div class="candidate-item">
             <div class="card-head">
               <span class="badge ${badgeClass}">${tagLabel}</span>
-              <span class="candidate-meta">${escapeHtml((item.hands || []).join(', ') || item.source || 'rss')}</span>
+              <span class="candidate-meta">${escapeHtml(hasTitleRu ? 'RU' : 'EN (без перевода)')}</span>
             </div>
             <div class="candidate-title" style="margin-top:6px;">${escapeHtml(title)}</div>
             <div class="rule-box"><strong>В стратегию:</strong> ${escapeHtml(rule)}</div>
+            ${diffHtml}
             ${summary ? `<div class="candidate-summary">${escapeHtml(summary)}</div>` : ''}
             ${item.url ? `<a class="link-btn" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">Открыть источник ↗</a>` : ''}
             ${candFilter === 'rejected' ? '' : `
@@ -540,7 +579,7 @@
       const c = CARDS[state.cardIdx % CARDS.length];
       const idx = handIndex(c.hand);
       const grid = state.matrices[`${c.stack}|${c.phase}|${c.spot}`] || [];
-      const currentAct = grid[idx] || 'fold';
+      const currentAct = idx >= 0 ? (grid[idx] || 'fold') : 'fold';
 
       document.getElementById('cardIndexLabel').textContent = `${(state.cardIdx % CARDS.length) + 1} / ${CARDS.length}`;
       document.getElementById('cardSpotBadge').textContent = `${c.stack} • ${c.phase}`;
