@@ -54,11 +54,17 @@
       font-size: 11px; padding: 4px 8px; border-radius: 999px;
       background: rgba(245, 165, 36, 0.16); color: var(--amber); border: 1px solid rgba(245, 165, 36, 0.35);
     }
+    .badge-info {
+      background: rgba(62, 99, 221, 0.18); color: #9db4ff; border-color: rgba(62, 99, 221, 0.4);
+    }
+    .badge-err {
+      background: rgba(229, 72, 77, 0.18); color: #fda4af; border-color: rgba(229, 72, 77, 0.4);
+    }
     .spot-meta { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
     .quote {
       margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--amber);
       background: rgba(245, 165, 36, 0.08); border-radius: 0 10px 10px 0;
-      font-size: 13px; color: #dce3ec;
+      font-size: 13px; color: #dce3ec; line-height: 1.45;
     }
     .diff {
       display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center;
@@ -73,13 +79,22 @@
       text-decoration: none; font-size: 12px; border: 1px solid var(--border);
     }
     .decision-row { display: grid; grid-template-columns: 1.2fr 1fr 0.8fr; gap: 8px; margin-top: 10px; }
+    .candidate-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
     .btn {
       border: none; border-radius: 11px; padding: 10px 8px; font-weight: 600;
       font-size: 12px; cursor: pointer; color: #fff;
     }
     .btn-exc { background: var(--amber); color: #111; }
     .btn-rep { background: var(--red); }
+    .btn-accept { background: var(--green); color: #fff; }
     .btn-skip { background: var(--fold); color: var(--muted); border: 1px solid var(--border); }
+    .candidate-item {
+      border: 1px solid var(--border); background: var(--card-2); border-radius: 12px;
+      padding: 11px; margin-top: 10px;
+    }
+    .candidate-title { font-size: 13px; font-weight: 700; line-height: 1.35; }
+    .candidate-summary { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+    .candidate-meta { font-size: 11px; color: var(--muted); margin-top: 6px; }
     .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-top: 10px; }
     .chip {
       background: var(--card-2); border: 1px solid var(--border); color: var(--muted);
@@ -162,6 +177,15 @@
           <button class="btn btn-rep" onclick="decide('replace')">Заменить</button>
           <button class="btn btn-skip" onclick="decide('skip')">Пропустить</button>
         </div>
+      </div>
+
+      <div class="card" id="candidatesCard">
+        <div class="card-head">
+          <strong>Кандидаты из RSS (<span id="candidatesCount">0</span>)</strong>
+          <span class="badge badge-info" id="candidatesUpdated">загрузка…</span>
+        </div>
+        <div class="hint" id="candidatesStatus">Проверяем ./candidates.json</div>
+        <div id="candidatesList"></div>
       </div>
 
       <div class="card">
@@ -249,6 +273,8 @@
     ];
 
     const STORAGE_KEY = 'mtt_coach_v2_state';
+    let remoteCandidates = { updated_at: null, items: [] };
+    let candidatesError = '';
 
     function handLabel(r, c) {
       if (r === c) return RANKS[r] + RANKS[c];
@@ -314,7 +340,9 @@
         spot: 'CO_VS_MP',
         cardIdx: 0,
         matrices,
-        exceptions: {}, // key: "stack|phase|spot|idx" -> action
+        exceptions: {},
+        candidateDecisions: {}, // id -> 'accepted' | 'rejected'
+        acceptedCandidates: [],
         logs: []
       };
     }
@@ -352,6 +380,104 @@
       t.style.display = 'block';
       clearTimeout(window._tt);
       window._tt = setTimeout(() => t.style.display = 'none', 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function loadCandidates() {
+      const statusEl = document.getElementById('candidatesStatus');
+      const updEl = document.getElementById('candidatesUpdated');
+      try {
+        const res = await fetch(`./candidates.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        remoteCandidates = {
+          updated_at: data.updated_at || null,
+          items: Array.isArray(data.items) ? data.items : []
+        };
+        candidatesError = '';
+        updEl.textContent = remoteCandidates.updated_at
+          ? remoteCandidates.updated_at.slice(0, 16).replace('T', ' ')
+          : 'обновлено';
+        statusEl.textContent = 'Сверяем с уже принятыми/отклонёнными ID в локальной базе.';
+      } catch (err) {
+        candidatesError = String(err);
+        updEl.textContent = 'ошибка';
+        updEl.className = 'badge badge-err';
+        statusEl.textContent = `Не удалось загрузить ./candidates.json (${candidatesError}).`;
+      }
+      renderCandidates();
+    }
+
+    function pendingCandidates() {
+      return (remoteCandidates.items || []).filter(item => !state.candidateDecisions[item.id]);
+    }
+
+    function decideCandidate(id, decision) {
+      const item = (remoteCandidates.items || []).find(x => String(x.id) === String(id));
+      if (!item) return;
+      state.candidateDecisions[item.id] = decision;
+      if (decision === 'accepted') {
+        state.acceptedCandidates.unshift({
+          id: item.id,
+          title: item.title,
+          url: item.url,
+          source: item.source,
+          pos: item.pos || 'BTN',
+          spot: item.spot || 'open',
+          mode: item.mode || 'ChipEV',
+          accepted_at: new Date().toISOString()
+        });
+        state.logs.unshift(`[Принят кандидат] ${item.title}`);
+        showToast('Кандидат принят в базу');
+      } else {
+        state.logs.unshift(`[Отклонён кандидат] ${item.title}`);
+        showToast('Кандидат отклонён');
+      }
+      saveState();
+      renderCandidates();
+      renderLog();
+    }
+
+    function renderCandidates() {
+      const listEl = document.getElementById('candidatesList');
+      const countEl = document.getElementById('candidatesCount');
+      const pending = pendingCandidates();
+      countEl.textContent = String(pending.length);
+
+      if (!pending.length) {
+        listEl.innerHTML = candidatesError
+          ? ''
+          : '<div class="hint">Новых необработанных кандидатов нет.</div>';
+        return;
+      }
+
+      listEl.innerHTML = pending.map(item => {
+        const isErr = item.source === 'error';
+        const safeUrl = /^https?:\/\//i.test(item.url || '') ? item.url : '#';
+        const meta = [item.source || 'rss', item.pos, item.spot, item.mode].filter(Boolean).join(' • ');
+        return `
+          <div class="candidate-item">
+            <div class="card-head">
+              <span class="badge ${isErr ? 'badge-err' : 'badge-info'}">${escapeHtml(item.source || 'rss')}</span>
+              <span class="candidate-meta">${escapeHtml(meta)}</span>
+            </div>
+            <div class="candidate-title" style="margin-top:6px;">${escapeHtml(item.title || 'Без заголовка')}</div>
+            ${item.summary ? `<div class="candidate-summary">${escapeHtml(item.summary)}</div>` : ''}
+            ${item.url ? `<a class="link-btn" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">Открыть источник ↗</a>` : ''}
+            <div class="candidate-actions">
+              <button class="btn btn-accept" onclick="decideCandidate('${item.id}', 'accepted')">Принять</button>
+              <button class="btn btn-skip" onclick="decideCandidate('${item.id}', 'rejected')">Отклонить</button>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function renderChips() {
@@ -462,8 +588,10 @@
     }
 
     function renderLog() {
-      document.getElementById('logList').innerHTML =
-        state.logs.length ? state.logs.map(x => `• ${x}`).join('<br>') : 'Решений пока нет.';
+      const acceptedCount = (state.acceptedCandidates || []).length;
+      const header = acceptedCount ? `<div style="margin-bottom:8px;color:#6ee7b7;">Принято кандидатов: <b>${acceptedCount}</b></div>` : '';
+      const body = state.logs.length ? state.logs.map(x => `• ${escapeHtml(x)}`).join('<br>') : 'Решений пока нет.';
+      document.getElementById('logList').innerHTML = header + body;
     }
 
     function switchTab(name) {
@@ -510,11 +638,13 @@
     function renderAll() {
       renderChips();
       renderCard();
+      renderCandidates();
       renderMatrix();
       renderLog();
     }
 
     renderAll();
+    loadCandidates();
   </script>
 </body>
 </html>
