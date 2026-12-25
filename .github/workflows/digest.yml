@@ -19,22 +19,59 @@ jobs:
       - name: Fetch RSS and build candidates.json
         run: |
           python - <<'EOF'
-          import json, urllib.request, xml.etree.ElementTree as ET, datetime
+          import datetime
+          import json
+          import urllib.request
+          import xml.etree.ElementTree as ET
 
-          FEEDS = []
+          FEEDS = [
+              "https://jonathanlittlepoker.com/feed",
+              "https://upswingpoker.com/feed",
+              "https://www.cardplayer.com/poker-news.rss",
+              "https://www.pokernews.com/rss.php",
+          ]
+
           out = {
-              "updated_at": datetime.datetime.utcnow().isoformat() + "Z",
-              "items": []
+              "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
+              "items": [],
           }
+
+          def text_of(elem, names):
+              for name in names:
+                  found = elem.find(name)
+                  if found is not None and found.text:
+                      return found.text.strip()
+              return ""
+
           for url in FEEDS:
               try:
-                  req = urllib.request.Request(url, headers={"User-Agent": "mtt-coach-bot/1.0"})
+                  req = urllib.request.Request(
+                      url,
+                      headers={"User-Agent": "Mozilla/5.0 (compatible; mtt-coach-bot/1.0)"},
+                  )
                   with urllib.request.urlopen(req, timeout=15) as r:
                       root = ET.fromstring(r.read())
-                  for item in root.findall(".//item")[:5]:
-                      title = (item.findtext("title") or "").strip()
-                      link = (item.findtext("link") or "").strip()
-                      desc = (item.findtext("description") or "").strip()
+
+                  entries = root.findall(".//item")
+                  if not entries:
+                      entries = root.findall(".//{http://www.w3.org/2005/Atom}entry")
+
+                  for item in entries[:5]:
+                      title = text_of(item, ["title", "{http://www.w3.org/2005/Atom}title"])
+                      link = text_of(item, ["link", "{http://www.w3.org/2005/Atom}link"])
+                      if not link:
+                          link_el = item.find("{http://www.w3.org/2005/Atom}link")
+                          if link_el is not None:
+                              link = (link_el.attrib.get("href") or "").strip()
+                      desc = text_of(
+                          item,
+                          [
+                              "description",
+                              "{http://www.w3.org/2005/Atom}summary",
+                              "{http://www.w3.org/2005/Atom}content",
+                          ],
+                      )
+
                       if title:
                           out["items"].append({
                               "id": abs(hash(link or title)) % 10000000,
@@ -45,7 +82,7 @@ jobs:
                               "pos": "BTN",
                               "spot": "open",
                               "mode": "ChipEV",
-                              "status": "pending"
+                              "status": "pending",
                           })
               except Exception as e:
                   out["items"].append({
@@ -54,8 +91,9 @@ jobs:
                       "title": f"Не удалось прочитать источник: {url}",
                       "url": url,
                       "summary": str(e),
-                      "status": "pending"
+                      "status": "pending",
                   })
+
           with open("candidates.json", "w", encoding="utf-8") as f:
               json.dump(out, f, ensure_ascii=False, indent=2)
           EOF
