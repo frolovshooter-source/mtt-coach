@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>МТТ Тренер — Главная</title>
+  <title>МТТ Тренер — Матрицы и база</title>
   <style>
     :root {
       --bg: #0f1115;
@@ -17,6 +17,7 @@
       --green: #30a46c;
       --blue: #3e63dd;
       --amber: #f5a524;
+      --purple: #8e4ec6;
       --fold: #2a2f3a;
     }
     * { box-sizing: border-box; }
@@ -25,50 +26,35 @@
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 76px;
+      padding-bottom: 78px;
     }
-    .app { max-width: 480px; margin: 0 auto; padding: 14px; }
+    .app { max-width: 520px; margin: 0 auto; padding: 14px; }
     .topbar {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
       background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px;
     }
     .buddy { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .avatar {
-      width: 44px; height: 44px; border-radius: 12px; background: var(--card-2);
-      display: grid; place-items: center; font-size: 22px; border: 1px solid var(--border);
+      width: 42px; height: 42px; border-radius: 12px; background: var(--card-2);
+      display: grid; place-items: center; font-size: 20px; border: 1px solid var(--border);
     }
     .buddy-title { font-weight: 700; font-size: 14px; }
-    .buddy-sub { font-size: 12px; color: var(--muted); }
-    .xp-bar { height: 6px; background: var(--fold); border-radius: 999px; overflow: hidden; margin-top: 6px; width: 150px; }
-    .xp-fill { height: 100%; width: 68%; background: linear-gradient(90deg, var(--blue), var(--green)); }
-    .actions-top { display: flex; gap: 6px; flex-wrap: wrap; }
+    .buddy-sub { font-size: 11px; color: var(--muted); }
+    .actions-top { display: flex; gap: 5px; flex-wrap: wrap; }
     .btn-ghost {
       background: var(--card-2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 8px 10px; font-size: 12px; cursor: pointer;
+      border-radius: 9px; padding: 7px 9px; font-size: 11px; cursor: pointer;
     }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 16px;
       padding: 14px; margin-top: 12px;
     }
-    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .badge {
       font-size: 11px; padding: 4px 8px; border-radius: 999px;
       background: rgba(245, 165, 36, 0.16); color: var(--amber); border: 1px solid rgba(245, 165, 36, 0.35);
-      white-space: nowrap;
     }
-    .video-box {
-      display: flex; gap: 10px; align-items: center; background: var(--card-2);
-      border-radius: 12px; padding: 10px; margin-top: 10px; border: 1px solid var(--border);
-    }
-    .thumb {
-      width: 92px; height: 54px; border-radius: 8px; background: #121824;
-      display: grid; place-items: center; font-size: 12px; color: #fff; position: relative; flex-shrink: 0;
-      border: 1px solid #354158;
-    }
-    .time {
-      position: absolute; right: 5px; bottom: 4px; background: rgba(0,0,0,0.75);
-      padding: 1px 5px; border-radius: 4px; font-size: 10px;
-    }
+    .spot-meta { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
     .quote {
       margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--amber);
       background: rgba(245, 165, 36, 0.08); border-radius: 0 10px 10px 0;
@@ -78,13 +64,13 @@
       display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center;
       margin-top: 10px;
     }
-    .diff-box { padding: 10px; border-radius: 10px; text-align: center; border: 1px solid var(--border); }
+    .diff-box { padding: 9px; border-radius: 10px; text-align: center; border: 1px solid var(--border); font-size: 12px; }
     .diff-old { background: rgba(48, 164, 108, 0.14); color: #6ee7b7; }
     .diff-new { background: rgba(229, 72, 77, 0.16); color: #fda4af; }
     .link-btn {
       display: block; text-align: center; margin-top: 10px; padding: 9px;
       border-radius: 10px; background: var(--card-2); color: var(--text);
-      text-decoration: none; font-size: 13px; border: 1px solid var(--border);
+      text-decoration: none; font-size: 12px; border: 1px solid var(--border);
     }
     .decision-row { display: grid; grid-template-columns: 1.2fr 1fr 0.8fr; gap: 8px; margin-top: 10px; }
     .btn {
@@ -94,30 +80,30 @@
     .btn-exc { background: var(--amber); color: #111; }
     .btn-rep { background: var(--red); }
     .btn-skip { background: var(--fold); color: var(--muted); border: 1px solid var(--border); }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-    .tile {
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 12px; cursor: pointer;
-    }
-    .tile-title { font-weight: 700; font-size: 13px; }
-    .tile-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
     .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-top: 10px; }
     .chip {
       background: var(--card-2); border: 1px solid var(--border); color: var(--muted);
       padding: 6px 10px; border-radius: 999px; font-size: 12px; cursor: pointer; white-space: nowrap;
     }
     .chip.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; font-size: 11px; color: var(--muted); }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
     .matrix {
       display: grid; grid-template-columns: repeat(13, 1fr); gap: 2px; margin-top: 10px;
     }
     .cell {
-      aspect-ratio: 1; border-radius: 3px; font-size: 9px; display: grid; place-items: center;
-      background: var(--fold); color: #d6dde6; cursor: pointer; user-select: none;
+      aspect-ratio: 1; border-radius: 3px; font-size: 9px; font-weight: 600;
+      display: grid; place-items: center; background: var(--fold); color: #d6dde6;
+      cursor: pointer; user-select: none; position: relative;
     }
     .c-raise { background: var(--red); color: #fff; }
     .c-call { background: var(--green); color: #fff; }
+    .c-3bet { background: var(--purple); color: #fff; }
     .c-push { background: var(--blue); color: #fff; }
-    .c-exc { outline: 2px solid var(--amber); }
+    .c-exc { outline: 2px solid var(--amber); z-index: 1; }
+    .stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.45; }
     .nav {
       position: fixed; left: 0; right: 0; bottom: 0; background: var(--card);
       border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 6px;
@@ -130,7 +116,7 @@
     .toast {
       position: fixed; left: 50%; bottom: 78px; transform: translateX(-50%);
       background: #1c222d; color: #fff; border: 1px solid var(--border);
-      padding: 8px 14px; border-radius: 10px; font-size: 12px; display: none;
+      padding: 8px 14px; border-radius: 10px; font-size: 12px; display: none; z-index: 50;
     }
     input[type="file"] { display: none; }
   </style>
@@ -139,45 +125,37 @@
   <div class="app">
     <header class="topbar">
       <div class="buddy">
-        <div class="avatar">🤖</div>
+        <div class="avatar">♠</div>
         <div>
-          <div class="buddy-title">МТТ Друг • Ур. 4</div>
-          <div class="buddy-sub" id="buddyStatus">Анализирует тренды</div>
-          <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
+          <div class="buddy-title">МТТ Тренер • База 8-max</div>
+          <div class="buddy-sub" id="activeSpotLabel">20–35 ББ • ChipEV • CO Open</div>
         </div>
       </div>
       <div class="actions-top">
         <button class="btn-ghost" onclick="exportJSON()">JSON</button>
         <button class="btn-ghost" onclick="document.getElementById('jsonInput').click()">Импорт</button>
-        <button class="btn-ghost" onclick="document.getElementById('txtInput').click()">.txt</button>
+        <button class="btn-ghost" onclick="resetPresets()">Сброс</button>
         <input id="jsonInput" type="file" accept=".json" onchange="importJSON(event)" />
-        <input id="txtInput" type="file" accept=".txt" onchange="importTXT(event)" />
       </div>
     </header>
 
     <section id="tab-home">
-      <div class="card">
+      <div class="card" id="cardBox">
         <div class="card-head">
-          <strong>Новые веяния: <span id="queueCount">1</span></strong>
-          <span class="badge">YouTube • 8-max MTT</span>
+          <strong>Карточка веяния (<span id="cardIndexLabel">1 / 2</span>)</strong>
+          <span class="badge" id="cardSpotBadge">20–35 ББ • ChipEV</span>
         </div>
-        <div class="video-box">
-          <div class="thumb">▶<span class="time">04:12</span></div>
-          <div>
-            <div style="font-weight:700;font-size:13px;">CO против MP (20–35 ББ): 3-бет блеф с A5s</div>
-            <div style="font-size:12px;color:var(--muted);">Источник проверен • контекст сохранён</div>
-          </div>
-        </div>
-        <div class="quote">
-          «В МТТ 20–35 ББ против открытия MP рука A5s чаще даёт лучший результат через 3-бет блеф, чем через пассивный колл.»
+        <div class="spot-meta" id="cardTitle"><strong>CO vs MP (20–35 ББ): 3-бет блеф с A5s</strong></div>
+        <div class="quote" id="cardQuote">
+          «Ориентир для черновика: против открытия MP в 20–35 ББ A5s чаще играют через 3-бет блеф, чем через колл. Проверь под своё поле.»
         </div>
         <div class="diff">
-          <div class="diff-box diff-old">Было: <strong>Колл</strong></div>
+          <div class="diff-box diff-old" id="cardOld">В матрице: <strong>—</strong></div>
           <div style="color:var(--muted);">→</div>
-          <div class="diff-box diff-new">Новое: <strong>3-Бет (A5s)</strong></div>
+          <div class="diff-box diff-new" id="cardNew">Предложение: <strong>3-Бет</strong></div>
         </div>
-        <a class="link-btn" href="https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=252s" target="_blank" rel="noopener">
-          Открыть источник на YouTube (04:12) ↗
+        <a class="link-btn" id="cardLink" href="https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=252s" target="_blank" rel="noopener">
+          Открыть источник (04:12) ↗
         </a>
         <div class="decision-row">
           <button class="btn btn-exc" onclick="decide('exception')">+ Исключение</button>
@@ -186,57 +164,45 @@
         </div>
       </div>
 
-      <div class="grid-2">
-        <div class="tile" onclick="switchTab('hands')">
-          <div class="tile-title">Разбор сессии</div>
-          <div class="tile-sub" id="handsSummary">CoinPoker: 42 руки • 3 отклонения</div>
-        </div>
-        <div class="tile" onclick="gainXP(20, 'Мини-квиз пройден (+20 XP)')">
-          <div class="tile-title">Мини-квиз (5 рук)</div>
-          <div class="tile-sub">20–35 ББ • Защита ББ • +20 XP</div>
-        </div>
-      </div>
-
       <div class="card">
         <div class="card-head">
-          <strong>Моя база (8-max MTT)</strong>
-          <span style="font-size:12px;color:var(--muted);" id="phaseLabel">ChipEV</span>
+          <strong>Матрица 13×13 (черновой ориентир)</strong>
+          <span style="font-size:11px;color:var(--muted);">Диагональ: пары • Верх: s • Низ: o</span>
         </div>
-        <div class="chips" id="stackChips">
-          <button class="chip" onclick="selectStack(this, '100+ ББ')">100+ ББ</button>
-          <button class="chip" onclick="selectStack(this, '40–60 ББ')">40–60 ББ</button>
-          <button class="chip active" onclick="selectStack(this, '20–35 ББ')">20–35 ББ</button>
-          <button class="chip" onclick="selectStack(this, '10–15 ББ')">10–15 ББ</button>
-          <button class="chip" onclick="selectStack(this, '<10 ББ')">&lt;10 ББ</button>
+
+        <div class="chips" id="stackChips"></div>
+        <div class="chips" id="phaseChips"></div>
+        <div class="chips" id="spotChips"></div>
+
+        <div class="legend">
+          <span><i class="dot" style="background:var(--fold)"></i>Фолд</span>
+          <span><i class="dot" style="background:var(--red)"></i>Опен/Рейз</span>
+          <span><i class="dot" style="background:var(--green)"></i>Колл</span>
+          <span><i class="dot" style="background:var(--purple)"></i>3-Бет</span>
+          <span><i class="dot" style="background:var(--blue)"></i>Пуш</span>
+          <span><i class="dot" style="background:transparent;outline:2px solid var(--amber)"></i>Исключение</span>
         </div>
-        <div class="chips">
-          <button class="chip active" onclick="selectPhase(this, 'ChipEV')">ChipEV</button>
-          <button class="chip" onclick="selectPhase(this, 'ICM')">ICM</button>
-          <button class="chip" onclick="selectPhase(this, 'PKO')">PKO</button>
-        </div>
+
         <div class="matrix" id="matrixGrid"></div>
+        <div class="stats" id="matrixStats"></div>
+        <div class="hint">
+          Клик по клетке переключает действие: <b>Фолд → Опен/Рейз → Колл → 3-Бет → Пуш</b>.
+          Это пока не солвер, а твоя редактируемая база по спотам — грузи свой `.json` с реальными ренджами.
+        </div>
       </div>
     </section>
 
     <section id="tab-queue" style="display:none;">
       <div class="card">
-        <strong>Лента и история решений</strong>
-        <p style="font-size:13px;color:var(--muted);" id="logList">Пока решений нет — нажми кнопку на главной.</p>
-      </div>
-    </section>
-
-    <section id="tab-matrices" style="display:none;">
-      <div class="card">
-        <strong>Конструктор матрицы 13×13</strong>
-        <p style="font-size:13px;color:var(--muted);">Нажми на клетку, чтобы переключить действие: Фолд → Колл → 3-Бет → Пуш.</p>
-        <div class="matrix" id="matrixGridEditor"></div>
+        <strong>История решений и исключений</strong>
+        <p class="hint" id="logList">Решений пока нет.</p>
       </div>
     </section>
 
     <section id="tab-hands" style="display:none;">
       <div class="card">
-        <strong>Раздачи CoinPoker (.txt)</strong>
-        <p style="font-size:13px;color:var(--muted);" id="txtPreview">Загрузи .txt файл через кнопку «.txt» в шапке.</p>
+        <strong>Разбор .txt раздач</strong>
+        <p class="hint">Следующим шагом подключим реальный парсер позиций, стеков и префлоп-действий CoinPoker.</p>
       </div>
     </section>
   </div>
@@ -244,26 +210,141 @@
   <div class="toast" id="toast"></div>
 
   <nav class="nav">
-    <button class="active" data-tab="home" onclick="switchTab('home')"><span>🏠</span><span>Главная</span></button>
-    <button data-tab="queue" onclick="switchTab('queue')"><span>📥</span><span>Лента</span></button>
-    <button data-tab="matrices" onclick="switchTab('matrices')"><span>▦</span><span>Матрицы</span></button>
+    <button class="active" data-tab="home" onclick="switchTab('home')"><span>▦</span><span>Матрицы</span></button>
+    <button data-tab="queue" onclick="switchTab('queue')"><span>📜</span><span>Лог</span></button>
     <button data-tab="hands" onclick="switchTab('hands')"><span>📄</span><span>Раздачи</span></button>
   </nav>
 
   <script>
     const RANKS = ['A','K','Q','J','T','9','8','7','6','5','4','3','2'];
-    const ACTIONS = ['fold', 'call', 'raise', 'push'];
-    const state = {
-      xp: 340,
-      stack: '20–35 ББ',
-      phase: 'ChipEV',
-      grid: Array(169).fill('fold'),
-      exceptions: {},
-      logs: []
-    };
+    const ACTIONS = ['fold', 'raise', 'call', '3bet', 'push'];
+    const ACTION_LABELS = { fold: 'Фолд', raise: 'Рейз', call: 'Колл', '3bet': '3-Бет', push: 'Пуш' };
+    const STACKS = ['100+ ББ', '40–60 ББ', '20–35 ББ', '10–15 ББ', '<10 ББ'];
+    const PHASES = ['ChipEV', 'ICM', 'PKO'];
+    const SPOTS = [
+      { id: 'CO_OPEN', label: 'CO Open' },
+      { id: 'BTN_OPEN', label: 'BTN Open' },
+      { id: 'CO_VS_MP', label: 'CO vs MP (3-бет/Колл)' },
+      { id: 'BB_VS_BTN', label: 'BB vs BTN (Защита)' },
+      { id: 'PUSH_FOLD', label: 'Push / Fold' }
+    ];
 
-    [0,1,2,3,13,14,15,26,27,39].forEach(i => state.grid[i] = 'raise');
-    [4,5,16,17,18,28,29,40,41,52,53,65,78,91,104].forEach(i => state.grid[i] = 'call');
+    const CARDS = [
+      {
+        stack: '20–35 ББ', phase: 'ChipEV', spot: 'CO_VS_MP', hand: 'A5s',
+        title: 'CO против MP (20–35 ББ): 3-бет блеф с A5s',
+        quote: '«Черновик: против открытия MP в 20–35 ББ A5s чаще играют через 3-бет блеф, чем через колл.»',
+        proposed: '3bet',
+        url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=252s',
+        time: '04:12'
+      },
+      {
+        stack: '10–15 ББ', phase: 'ICM', spot: 'PUSH_FOLD', hand: 'K9o',
+        title: 'Бабл ICM (10–15 ББ): осторожнее с K9o',
+        quote: '«На бабле часть пограничных оффсьют-рук уходит в фолд против чиплидеров.»',
+        proposed: 'fold',
+        url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=120s',
+        time: '02:00'
+      }
+    ];
+
+    const STORAGE_KEY = 'mtt_coach_v2_state';
+
+    function handLabel(r, c) {
+      if (r === c) return RANKS[r] + RANKS[c];
+      return r < c ? RANKS[r] + RANKS[c] + 's' : RANKS[c] + RANKS[r] + 'o';
+    }
+
+    function handIndex(label) {
+      const clean = label.trim().toUpperCase();
+      for (let r = 0; r < 13; r++) {
+        for (let c = 0; c < 13; c++) {
+          if (handLabel(r, c) === clean) return r * 13 + c;
+        }
+      }
+      return 0;
+    }
+
+    function buildPresetGrid(stack, phase, spot) {
+      const grid = Array(169).fill('fold');
+      const isShort = stack === '10–15 ББ' || stack === '<10 ББ';
+      for (let r = 0; r < 13; r++) {
+        for (let c = 0; c < 13; c++) {
+          const idx = r * 13 + c;
+          const suited = r < c;
+          const pair = r === c;
+          const high = Math.min(r, c);
+          const low = Math.max(r, c);
+
+          if (spot === 'PUSH_FOLD' || isShort) {
+            if (pair && r <= 9) grid[idx] = 'push';
+            else if (suited && high === 0 && low <= 10) grid[idx] = 'push';
+            else if (!pair && !suited && high <= 1 && low <= 4) grid[idx] = 'push';
+          } else if (spot === 'CO_VS_MP') {
+            if (pair && r <= 4) grid[idx] = '3bet';
+            else if (pair && r <= 8) grid[idx] = 'call';
+            else if (suited && high === 0 && (low === 1 || low === 3 || low === 4)) grid[idx] = '3bet';
+            else if (suited && high <= 2 && low <= 5) grid[idx] = 'call';
+          } else if (spot === 'BB_VS_BTN') {
+            if (pair && r <= 3) grid[idx] = '3bet';
+            else if (suited && high <= 4 && low <= 8) grid[idx] = 'call';
+            else if (!pair && !suited && high <= 2 && low <= 6) grid[idx] = 'call';
+          } else {
+            if (pair && r <= 10) grid[idx] = 'raise';
+            else if (suited && high === 0) grid[idx] = 'raise';
+            else if (suited && high <= 4 && low <= 7) grid[idx] = 'raise';
+            else if (!pair && !suited && high <= 2 && low <= 5) grid[idx] = 'raise';
+          }
+          if (phase === 'ICM' && grid[idx] === 'push' && low > 7 && !pair) {
+            grid[idx] = 'fold';
+          }
+        }
+      }
+      return grid;
+    }
+
+    function createDefaultState() {
+      const matrices = {};
+      STACKS.forEach(s => PHASES.forEach(p => SPOTS.forEach(sp => {
+        matrices[`${s}|${p}|${sp.id}`] = buildPresetGrid(s, p, sp.id);
+      })));
+      return {
+        stack: '20–35 ББ',
+        phase: 'ChipEV',
+        spot: 'CO_VS_MP',
+        cardIdx: 0,
+        matrices,
+        exceptions: {}, // key: "stack|phase|spot|idx" -> action
+        logs: []
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        return Object.assign(createDefaultState(), parsed);
+      } catch {
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function currentKey() {
+      return `${state.stack}|${state.phase}|${state.spot}`;
+    }
+
+    function currentGrid() {
+      const k = currentKey();
+      if (!state.matrices[k]) state.matrices[k] = buildPresetGrid(state.stack, state.phase, state.spot);
+      return state.matrices[k];
+    }
 
     function showToast(msg) {
       const t = document.getElementById('toast');
@@ -273,69 +354,120 @@
       window._tt = setTimeout(() => t.style.display = 'none', 2200);
     }
 
-    function gainXP(amount, msg) {
-      state.xp = (state.xp + amount) % 500;
-      document.getElementById('xpFill').style.width = ((state.xp / 500) * 100) + '%';
-      showToast(msg);
+    function renderChips() {
+      document.getElementById('stackChips').innerHTML = STACKS.map(s =>
+        `<button class="chip ${s === state.stack ? 'active' : ''}" onclick="setStack('${s}')">${s}</button>`
+      ).join('');
+      document.getElementById('phaseChips').innerHTML = PHASES.map(p =>
+        `<button class="chip ${p === state.phase ? 'active' : ''}" onclick="setPhase('${p}')">${p}</button>`
+      ).join('');
+      document.getElementById('spotChips').innerHTML = SPOTS.map(sp =>
+        `<button class="chip ${sp.id === state.spot ? 'active' : ''}" onclick="setSpot('${sp.id}')">${sp.label}</button>`
+      ).join('');
     }
 
-    function renderMatrix(targetId) {
-      const el = document.getElementById(targetId);
+    function setStack(s) { state.stack = s; saveState(); renderAll(); }
+    function setPhase(p) { state.phase = p; saveState(); renderAll(); }
+    function setSpot(sp) { state.spot = sp; saveState(); renderAll(); }
+
+    function renderCard() {
+      const c = CARDS[state.cardIdx % CARDS.length];
+      const idx = handIndex(c.hand);
+      const grid = state.matrices[`${c.stack}|${c.phase}|${c.spot}`] || [];
+      const currentAct = grid[idx] || 'fold';
+
+      document.getElementById('cardIndexLabel').textContent = `${(state.cardIdx % CARDS.length) + 1} / ${CARDS.length}`;
+      document.getElementById('cardSpotBadge').textContent = `${c.stack} • ${c.phase}`;
+      document.getElementById('cardTitle').innerHTML = `<strong>${c.title}</strong>`;
+      document.getElementById('cardQuote').textContent = c.quote;
+      document.getElementById('cardOld').innerHTML = `В матрице (${c.hand}): <strong>${ACTION_LABELS[currentAct]}</strong>`;
+      document.getElementById('cardNew').innerHTML = `Предложение: <strong>${ACTION_LABELS[c.proposed]}</strong>`;
+      const link = document.getElementById('cardLink');
+      link.href = c.url;
+      link.textContent = `Открыть источник (${c.time}) ↗`;
+    }
+
+    function renderMatrix() {
+      const grid = currentGrid();
+      const spotObj = SPOTS.find(s => s.id === state.spot);
+      document.getElementById('activeSpotLabel').textContent = `${state.stack} • ${state.phase} • ${spotObj ? spotObj.label : state.spot}`;
+
+      const el = document.getElementById('matrixGrid');
       el.innerHTML = '';
+      const counts = { fold: 0, raise: 0, call: 0, '3bet': 0, push: 0, exc: 0 };
+
       for (let r = 0; r < 13; r++) {
         for (let c = 0; c < 13; c++) {
           const idx = r * 13 + c;
-          const label = r === c ? RANKS[r] + RANKS[c] : (r < c ? RANKS[r] + RANKS[c] + 's' : RANKS[c] + RANKS[r] + 'o');
-          const act = state.grid[idx];
+          const label = handLabel(r, c);
+          const excKey = `${currentKey()}|${idx}`;
+          const excAct = state.exceptions[excKey];
+          const act = excAct || grid[idx];
+
+          counts[act] = (counts[act] || 0) + 1;
+          if (excAct) counts.exc += 1;
+
           const div = document.createElement('div');
-          div.className = 'cell c-' + act + (state.exceptions[idx] ? ' c-exc' : '');
+          div.className = `cell c-${act}` + (excAct ? ' c-exc' : '');
           div.textContent = label;
+          div.title = `${label}: ${ACTION_LABELS[act]}${excAct ? ' (исключение)' : ''}`;
           div.onclick = () => {
-            const next = ACTIONS[(ACTIONS.indexOf(act) + 1) % ACTIONS.length];
-            state.grid[idx] = next;
-            renderMatrix('matrixGrid');
-            renderMatrix('matrixGridEditor');
+            if (excAct) {
+              delete state.exceptions[excKey];
+              showToast(`Снято исключение для ${label}`);
+            } else {
+              const next = ACTIONS[(ACTIONS.indexOf(grid[idx]) + 1) % ACTIONS.length];
+              grid[idx] = next;
+            }
+            saveState();
+            renderAll();
           };
           el.appendChild(div);
         }
       }
+
+      document.getElementById('matrixStats').innerHTML =
+        `<span>Рейз: <b>${counts.raise}</b></span>` +
+        `<span>Колл: <b>${counts.call}</b></span>` +
+        `<span>3-Бет: <b>${counts['3bet']}</b></span>` +
+        `<span>Пуш: <b>${counts.push}</b></span>` +
+        `<span>Исключений: <b>${counts.exc}</b></span>`;
     }
 
     function decide(type) {
-      const a5sIdx = 4;
+      const c = CARDS[state.cardIdx % CARDS.length];
+      const idx = handIndex(c.hand);
+      const key = `${c.stack}|${c.phase}|${c.spot}`;
+      if (!state.matrices[key]) state.matrices[key] = buildPresetGrid(c.stack, c.phase, c.spot);
+
       if (type === 'exception') {
-        state.exceptions[a5sIdx] = 'vs_aggro';
-        state.logs.unshift('Добавлено исключение: A5s (против агрессивного оппонента) → 3-Бет');
-        gainXP(25, 'Исключение сохранено (база не изменена)');
+        state.exceptions[`${key}|${idx}`] = c.proposed;
+        state.logs.unshift(`[Исключение] ${c.stack} ${c.phase} ${c.spot} ${c.hand} → ${ACTION_LABELS[c.proposed]}`);
+        showToast(`Исключение добавлено для ${c.hand}`);
       } else if (type === 'replace') {
-        state.grid[a5sIdx] = 'raise';
-        state.logs.unshift('Заменено в матрице: A5s (Колл → 3-Бет)');
-        gainXP(25, 'Матрица точечно обновлена');
+        state.matrices[key][idx] = c.proposed;
+        delete state.exceptions[`${key}|${idx}`];
+        state.logs.unshift(`[Замена] ${c.stack} ${c.phase} ${c.spot} ${c.hand} → ${ACTION_LABELS[c.proposed]}`);
+        showToast(`Матрица обновлена для ${c.hand}`);
       } else {
-        state.logs.unshift('Пропущено: конфликт добавлен в историю');
+        state.logs.unshift(`[Пропуск] ${c.title}`);
+        showToast('Пропущено');
       }
-      document.getElementById('queueCount').textContent = '0';
-      document.getElementById('logList').innerHTML = state.logs.map(x => '• ' + x).join('<br>');
-      renderMatrix('matrixGrid');
-      renderMatrix('matrixGridEditor');
+      state.stack = c.stack;
+      state.phase = c.phase;
+      state.spot = c.spot;
+      state.cardIdx = (state.cardIdx + 1) % CARDS.length;
+      saveState();
+      renderAll();
     }
 
-    function selectStack(btn, val) {
-      state.stack = val;
-      btn.parentElement.querySelectorAll('.chip').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      showToast('Стек: ' + val);
-    }
-
-    function selectPhase(btn, val) {
-      state.phase = val;
-      document.getElementById('phaseLabel').textContent = val;
-      btn.parentElement.querySelectorAll('.chip').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+    function renderLog() {
+      document.getElementById('logList').innerHTML =
+        state.logs.length ? state.logs.map(x => `• ${x}`).join('<br>') : 'Решений пока нет.';
     }
 
     function switchTab(name) {
-      ['home','queue','matrices','hands'].forEach(t => {
+      ['home', 'queue', 'hands'].forEach(t => {
         document.getElementById('tab-' + t).style.display = (t === name) ? 'block' : 'none';
       });
       document.querySelectorAll('.nav button').forEach(b => {
@@ -347,9 +479,9 @@
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'mtt-coach-backup.json';
+      a.download = 'mtt-coach-matrices.json';
       a.click();
-      showToast('JSON-бэкап скачан');
+      showToast('База скачана в JSON');
     }
 
     function importJSON(e) {
@@ -358,31 +490,31 @@
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          Object.assign(state, JSON.parse(reader.result));
-          renderMatrix('matrixGrid');
-          renderMatrix('matrixGridEditor');
-          showToast('База загружена из JSON');
-        } catch { showToast('Ошибка формата JSON'); }
+          const parsed = JSON.parse(reader.result);
+          state = Object.assign(createDefaultState(), parsed);
+          saveState();
+          renderAll();
+          showToast('JSON импортирован');
+        } catch { showToast('Ошибка JSON'); }
       };
       reader.readAsText(file);
     }
 
-    function importTXT(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const hands = (reader.result.match(/Poker Hand|CoinPoker/gi) || []).length;
-        document.getElementById('txtPreview').textContent = `Файл: ${file.name} • Найдено раздач: ${hands}`;
-        document.getElementById('handsSummary').textContent = `${file.name}: ${hands} рук`;
-        switchTab('hands');
-        showToast('Файл раздач разобран');
-      };
-      reader.readAsText(file);
+    function resetPresets() {
+      state = createDefaultState();
+      saveState();
+      renderAll();
+      showToast('Пресеты сброшены');
     }
 
-    renderMatrix('matrixGrid');
-    renderMatrix('matrixGridEditor');
+    function renderAll() {
+      renderChips();
+      renderCard();
+      renderMatrix();
+      renderLog();
+    }
+
+    renderAll();
   </script>
 </body>
 </html>
