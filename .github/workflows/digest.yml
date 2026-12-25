@@ -23,6 +23,8 @@ jobs:
           import html
           import json
           import re
+          import urllib.error
+          import urllib.parse
           import urllib.request
           import xml.etree.ElementTree as ET
 
@@ -37,13 +39,67 @@ jobs:
               "items": [],
           }
 
-          def clean_text(raw):
+          def clean_text(raw, limit=400):
               if not raw:
                   return ""
               text = re.sub(r"<[^>]+>", " ", raw)
               text = html.unescape(text)
               text = re.sub(r"\s+", " ", text).strip()
-              return text[:400]
+              return text[:limit]
+
+          def translate_ru(text):
+              if not text:
+                  return ""
+              try:
+                  q = urllib.parse.urlencode({"q": text[:350], "langpair": "en|ru"})
+                  url = f"https://api.mymemory.translated.net/get?{q}"
+                  req = urllib.request.Request(url, headers={"User-Agent": "mtt-coach-bot/1.0"})
+                  with urllib.request.urlopen(req, timeout=10) as r:
+                      data = json.loads(r.read().decode("utf-8", errors="ignore"))
+                  translated = ((data.get("responseData") or {}).get("translatedText") or "").strip()
+                  if translated and "MYMEMORY WARNING" not in translated.upper():
+                      return clean_text(translated, 400)
+              except (urllib.error.URLError, TimeoutError, ValueError, KeyError):
+                  pass
+              return ""
+
+          def classify_and_rule(title, desc):
+              blob = f"{title} {desc}".lower()
+              hands = sorted(set(re.findall(r"\b(?:[akqjt98765432]{2}[so]?)\b", blob)))
+              hands = [h.upper() for h in hands if len(h) in (2, 3) and h[0] != h[1] or (len(h) == 2 and h[0] == h[1])][:4]
+
+              is_cash = any(k in blob for k in ["cash game", "cash games", "ngnf", "hustler casino", "million dollar"])
+              is_news = any(k in blob for k in ["passes away", "ambassador", "podcast", "leaderboard", "sues", "guide", "revamps"])
+
+              action = None
+              if "3-bet" in blob or "3bet" in blob:
+                  action = "3-Бет"
+              elif "push" in blob or "shove" in blob:
+                  action = "Пуш"
+              elif "fold" in blob and ("muck" in blob or "overfold" in blob):
+                  action = "Фолд"
+              elif "call" in blob:
+                  action = "Колл"
+              elif "open" in blob or "raise" in blob:
+                  action = "Рейз"
+
+              if is_cash and not any(k in blob for k in ["mtt", "tournament", "icm", "pko"]):
+                  tag = "cash"
+              elif is_news:
+                  tag = "news"
+              else:
+                  tag = "mtt"
+
+              if tag != "mtt":
+                  rule_ru = "Не добавляем в матрицу: кэш/новости/подкаст (нужен ручной отбор)."
+              elif hands and action:
+                  rule_ru = f"Черновик для проверки: руки {', '.join(hands)} → {action} (сверить со стеком и спотом)."
+              elif hands:
+                  rule_ru = f"Найдены руки {', '.join(hands)} — действие в тексте не указано, задай вручную."
+              else:
+                  rule_ru = "Конкретного правила «рука → действие» в RSS нет — только общая теория/разбор."
+
+              return tag, hands, action, rule_ru
 
           def text_of(elem, names):
               for name in names:
@@ -66,7 +122,7 @@ jobs:
                       entries = root.findall(".//{http://www.w3.org/2005/Atom}entry")
 
                   for item in entries[:5]:
-                      title = clean_text(text_of(item, ["title", "{http://www.w3.org/2005/Atom}title"]))
+                      title = clean_text(text_of(item, ["title", "{http://www.w3.org/2005/Atom}title"]), 200)
                       link = text_of(item, ["link", "{http://www.w3.org/2005/Atom}link"])
                       if not link:
                           link_el = item.find("{http://www.w3.org/2005/Atom}link")
@@ -80,16 +136,26 @@ jobs:
                                   "{http://www.w3.org/2005/Atom}summary",
                                   "{http://www.w3.org/2005/Atom}content",
                               ],
-                          )
+                          ),
+                          400,
                       )
 
                       if title:
+                          tag, hands, action, rule_ru = classify_and_rule(title, desc)
+                          title_ru = translate_ru(title)
+                          summary_ru = translate_ru(desc)
                           out["items"].append({
                               "id": abs(hash(link or title)) % 10000000,
                               "source": "rss",
+                              "tag": tag,
+                              "hands": hands,
+                              "suggested_action": action,
+                              "rule_ru": rule_ru,
                               "title": title,
+                              "title_ru": title_ru,
                               "url": link,
                               "summary": desc,
+                              "summary_ru": summary_ru,
                               "pos": "BTN",
                               "spot": "open",
                               "mode": "ChipEV",
@@ -99,6 +165,8 @@ jobs:
                   out["items"].append({
                       "id": abs(hash(url)) % 10000000,
                       "source": "error",
+                      "tag": "error",
+                      "rule_ru": "Источник не прочитан — в базу не добавляем.",
                       "title": f"Не удалось прочитать источник: {url}",
                       "url": url,
                       "summary": str(e),
