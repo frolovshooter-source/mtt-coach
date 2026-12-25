@@ -60,11 +60,19 @@
     .badge-err {
       background: rgba(229, 72, 77, 0.18); color: #fda4af; border-color: rgba(229, 72, 77, 0.4);
     }
+    .badge-mtt {
+      background: rgba(48, 164, 108, 0.18); color: #6ee7b7; border-color: rgba(48, 164, 108, 0.4);
+    }
     .spot-meta { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
     .quote {
       margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--amber);
       background: rgba(245, 165, 36, 0.08); border-radius: 0 10px 10px 0;
       font-size: 13px; color: #dce3ec; line-height: 1.45;
+    }
+    .rule-box {
+      margin-top: 8px; padding: 9px 11px; border-left: 3px solid var(--green);
+      background: rgba(48, 164, 108, 0.10); border-radius: 0 10px 10px 0;
+      font-size: 12px; color: #d8f5e5; line-height: 1.4;
     }
     .diff {
       display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center;
@@ -94,7 +102,7 @@
     }
     .candidate-title { font-size: 13px; font-weight: 700; line-height: 1.35; }
     .candidate-summary { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
-    .candidate-meta { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    .candidate-meta { font-size: 11px; color: var(--muted); }
     .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-top: 10px; }
     .chip {
       background: var(--card-2); border: 1px solid var(--border); color: var(--muted);
@@ -184,6 +192,7 @@
           <strong>Кандидаты из RSS (<span id="candidatesCount">0</span>)</strong>
           <span class="badge badge-info" id="candidatesUpdated">загрузка…</span>
         </div>
+        <div class="chips" id="candFilterChips"></div>
         <div class="hint" id="candidatesStatus">Проверяем ./candidates.json</div>
         <div id="candidatesList"></div>
       </div>
@@ -275,6 +284,7 @@
     const STORAGE_KEY = 'mtt_coach_v2_state';
     let remoteCandidates = { updated_at: null, items: [] };
     let candidatesError = '';
+    let candFilter = 'mtt'; // 'mtt' | 'all' | 'rejected'
 
     function handLabel(r, c) {
       if (r === c) return RANKS[r] + RANKS[c];
@@ -341,7 +351,7 @@
         cardIdx: 0,
         matrices,
         exceptions: {},
-        candidateDecisions: {}, // id -> 'accepted' | 'rejected'
+        candidateDecisions: {},
         acceptedCandidates: [],
         logs: []
       };
@@ -405,7 +415,7 @@
         updEl.textContent = remoteCandidates.updated_at
           ? remoteCandidates.updated_at.slice(0, 16).replace('T', ' ')
           : 'обновлено';
-        statusEl.textContent = 'Сверяем с уже принятыми/отклонёнными ID в локальной базе.';
+        statusEl.textContent = 'Показан перевод на русский и черновая выжимка «что добавить».';
       } catch (err) {
         candidatesError = String(err);
         updEl.textContent = 'ошибка';
@@ -415,29 +425,41 @@
       renderCandidates();
     }
 
-    function pendingCandidates() {
-      return (remoteCandidates.items || []).filter(item => !state.candidateDecisions[item.id]);
+    function setCandFilter(f) {
+      candFilter = f;
+      renderCandidates();
+    }
+
+    function filteredCandidates() {
+      const all = remoteCandidates.items || [];
+      if (candFilter === 'rejected') {
+        return all.filter(item => state.candidateDecisions[item.id] === 'rejected');
+      }
+      const pending = all.filter(item => !state.candidateDecisions[item.id]);
+      if (candFilter === 'mtt') {
+        return pending.filter(item => (item.tag || 'mtt') === 'mtt');
+      }
+      return pending;
     }
 
     function decideCandidate(id, decision) {
       const item = (remoteCandidates.items || []).find(x => String(x.id) === String(id));
       if (!item) return;
       state.candidateDecisions[item.id] = decision;
+      const label = item.title_ru || item.title;
       if (decision === 'accepted') {
         state.acceptedCandidates.unshift({
           id: item.id,
-          title: item.title,
+          title: label,
+          rule_ru: item.rule_ru || '',
           url: item.url,
-          source: item.source,
-          pos: item.pos || 'BTN',
-          spot: item.spot || 'open',
-          mode: item.mode || 'ChipEV',
+          tag: item.tag || 'mtt',
           accepted_at: new Date().toISOString()
         });
-        state.logs.unshift(`[Принят кандидат] ${item.title}`);
+        state.logs.unshift(`[Принят кандидат] ${label}`);
         showToast('Кандидат принят в базу');
       } else {
-        state.logs.unshift(`[Отклонён кандидат] ${item.title}`);
+        state.logs.unshift(`[Отклонён кандидат] ${label}`);
         showToast('Кандидат отклонён');
       }
       saveState();
@@ -446,35 +468,53 @@
     }
 
     function renderCandidates() {
-      const listEl = document.getElementById('candidatesList');
-      const countEl = document.getElementById('candidatesCount');
-      const pending = pendingCandidates();
-      countEl.textContent = String(pending.length);
+      const all = remoteCandidates.items || [];
+      const pendingAll = all.filter(x => !state.candidateDecisions[x.id]);
+      const pendingMtt = pendingAll.filter(x => (x.tag || 'mtt') === 'mtt');
+      const rejected = all.filter(x => state.candidateDecisions[x.id] === 'rejected');
 
-      if (!pending.length) {
+      document.getElementById('candFilterChips').innerHTML = `
+        <button class="chip ${candFilter === 'mtt' ? 'active' : ''}" onclick="setCandFilter('mtt')">МТТ (${pendingMtt.length})</button>
+        <button class="chip ${candFilter === 'all' ? 'active' : ''}" onclick="setCandFilter('all')">Все (${pendingAll.length})</button>
+        <button class="chip ${candFilter === 'rejected' ? 'active' : ''}" onclick="setCandFilter('rejected')">Отклонённые (${rejected.length})</button>
+      `;
+
+      const listEl = document.getElementById('candidatesList');
+      const items = filteredCandidates();
+      document.getElementById('candidatesCount').textContent = String(items.length);
+
+      if (!items.length) {
         listEl.innerHTML = candidatesError
           ? ''
-          : '<div class="hint">Новых необработанных кандидатов нет.</div>';
+          : '<div class="hint">В этом фильтре записей пока нет.</div>';
         return;
       }
 
-      listEl.innerHTML = pending.map(item => {
-        const isErr = item.source === 'error';
+      listEl.innerHTML = items.map(item => {
+        const tag = item.tag || 'mtt';
+        const tagLabel = tag === 'cash' ? 'кэш' : tag === 'news' ? 'новость' : tag === 'error' ? 'ошибка' : 'МТТ';
+        const badgeClass = tag === 'mtt' ? 'badge-mtt' : tag === 'error' ? 'badge-err' : 'badge-info';
         const safeUrl = /^https?:\/\//i.test(item.url || '') ? item.url : '#';
-        const meta = [item.source || 'rss', item.pos, item.spot, item.mode].filter(Boolean).join(' • ');
+        const title = item.title_ru || item.title || 'Без заголовка';
+        const summary = item.summary_ru || item.summary || '';
+        const rule = item.rule_ru || 'Конкретного правила для матрицы нет.';
+
         return `
           <div class="candidate-item">
             <div class="card-head">
-              <span class="badge ${isErr ? 'badge-err' : 'badge-info'}">${escapeHtml(item.source || 'rss')}</span>
-              <span class="candidate-meta">${escapeHtml(meta)}</span>
+              <span class="badge ${badgeClass}">${tagLabel}</span>
+              <span class="candidate-meta">${escapeHtml((item.hands || []).join(', ') || item.source || 'rss')}</span>
             </div>
-            <div class="candidate-title" style="margin-top:6px;">${escapeHtml(item.title || 'Без заголовка')}</div>
-            ${item.summary ? `<div class="candidate-summary">${escapeHtml(item.summary)}</div>` : ''}
+            <div class="candidate-title" style="margin-top:6px;">${escapeHtml(title)}</div>
+            <div class="rule-box"><strong>В стратегию:</strong> ${escapeHtml(rule)}</div>
+            ${summary ? `<div class="candidate-summary">${escapeHtml(summary)}</div>` : ''}
             ${item.url ? `<a class="link-btn" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener">Открыть источник ↗</a>` : ''}
-            <div class="candidate-actions">
-              <button class="btn btn-accept" onclick="decideCandidate('${item.id}', 'accepted')">Принять</button>
-              <button class="btn btn-skip" onclick="decideCandidate('${item.id}', 'rejected')">Отклонить</button>
-            </div>
+            ${candFilter === 'rejected' ? '' : `
+              <div class="candidate-actions">
+                <button class="btn btn-accept" onclick="decideCandidate('${item.id}', 'accepted')">Принять</button>
+                <button class="btn btn-skip" onclick="decideCandidate('${item.id}', 'rejected')">Отклонить</button>
+              </div>
+            `}
           </div>
         `;
       }).join('');
